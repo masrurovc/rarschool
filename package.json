@@ -1,0 +1,39 @@
+{
+  "name": "rar-med-school",
+  "version": "1.0.0",
+  "private": true,
+  "type": "module",
+  "description": "Rar Med School — davomat va to‘lov boshqaruv platformasi",
+  "scripts": {
+    "dev": "npm run build:web && wrangler dev",
+    "dev:web": "vite",
+    "build": "npm run build:web && tsc --noEmit -p tsconfig.worker.json",
+    "build:web": "vite build",
+    "typecheck": "tsc --noEmit -p tsconfig.worker.json && tsc --noEmit -p tsconfig.web.json",
+    "db:migrate:local": "wrangler d1 migrations apply DB --local",
+    "db:migrate:remote": "wrangler d1 migrations apply DB --remote",
+    "create-admin": "node scripts/create-admin.mjs",
+    "test": "node tests/run.mjs",
+    "deploy": "npm run build:web && wrangler deploy",
+    "test:ui": "node tests/ui.mjs"
+  },
+  "dependencies": {
+    "@pdf-lib/fontkit": "^1.1.1",
+    "fflate": "^0.8.2",
+    "hono": "^4.6.0",
+    "pdf-lib": "^1.17.1",
+    "react": "^18.3.1",
+    "react-dom": "^18.3.1",
+    "react-router-dom": "^6.28.0",
+    "zod": "^3.24.0"
+  },
+  "devDependencies": {
+    "@cloudflare/workers-types": "^4.20250101.0",
+    "@types/react": "^18.3.0",
+    "@types/react-dom": "^18.3.0",
+    "@vitejs/plugin-react": "^4.3.0",
+    "typescript": "^5.6.0",
+    "vite": "^5.4.0",
+    "wrangler": "^4.0.0"
+  }
+}

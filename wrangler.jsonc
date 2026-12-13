@@ -1,0 +1,25 @@
+{
+  "$schema": "node_modules/wrangler/config-schema.json",
+  "name": "rar-med-school",
+  "main": "src/worker/index.ts",
+  "compatibility_date": "2025-09-01",
+  "assets": {
+    "directory": "./dist/client",
+    "binding": "ASSETS",
+    "not_found_handling": "single-page-application",
+    "run_worker_first": ["/api/*"]
+  },
+  "d1_databases": [
+    {
+      "binding": "DB",
+      "database_name": "rar-med-school",
+      "database_id": "REPLACE_WITH_YOUR_D1_DATABASE_ID",
+      "migrations_dir": "migrations"
+    }
+  ],
+  "triggers": {
+    // 19:05 UTC = 00:05 Asia/Tashkent (oylik majburiyatlar), 16:00 UTC = 21:00 Asia/Tashkent (davomat eslatmasi)
+    "crons": ["5 19 * * *", "0 16 * * *"]
+  },
+  "observability": { "enabled": true }
+}

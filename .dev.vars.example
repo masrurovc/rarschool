@@ -1,0 +1,6 @@
+# Lokal ishlab chiqish uchun (nusxa: .dev.vars). Ixtiyoriy — Click kalitlari.
+# Productionda: npx wrangler secret put CLICK_SERVICE_ID  (va boshqalari)
+CLICK_SERVICE_ID=
+CLICK_MERCHANT_ID=
+CLICK_MERCHANT_USER_ID=
+CLICK_SECRET_KEY=
