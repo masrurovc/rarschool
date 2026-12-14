@@ -15,7 +15,8 @@
     "create-admin": "node scripts/create-admin.mjs",
     "test": "node tests/run.mjs",
     "deploy": "npm run build:web && wrangler deploy",
-    "test:ui": "node tests/ui.mjs"
+    "test:ui": "node tests/ui.mjs",
+    "deploy:ci": "wrangler d1 migrations apply DB --remote && wrangler deploy"
   },
   "dependencies": {
     "@pdf-lib/fontkit": "^1.1.1",
