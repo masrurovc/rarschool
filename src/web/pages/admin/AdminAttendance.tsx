@@ -17,7 +17,7 @@ export default function AdminAttendance() {
         <Field label="Guruh"><select className="select" value={gid || ''} onChange={e => set('group_id', e.target.value)}><option value="">Guruhni tanlang…</option>{data.items.filter((g: any) => g.status !== 'archived').map((g: any) => <option key={g.id} value={g.id}>{g.name}</option>)}</select></Field>
         <Field label="Sana"><input type="date" className="input" value={date} onChange={e => set('date', e.target.value)} /></Field>
       </div>
-      {gid ? <AttendanceSheet key={gid + date} groupId={gid} date={date} isAdmin /> : <div className="card"><Empty icon="✅" title="Guruhni tanlang" /></div>}
+      {gid ? <AttendanceSheet key={gid + date} groupId={gid} date={date} isAdmin /> : <div className="card"><Empty icon="check" title="Guruhni tanlang" /></div>}
     </>
   )
 }

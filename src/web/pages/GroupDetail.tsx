@@ -53,7 +53,7 @@ export default function GroupDetail() {
       <div className="card">
         <Tabs value={tab} onChange={setTab} tabs={[{ key: 'students', label: `O‘quvchilar (${st.students_count})` }, { key: 'info', label: 'Ma‘lumot' }, ...(isAdmin ? [{ key: 'waiting' as const, label: `Kutish ro‘yxati (${data.waiting.length})` }] : [])]} />
         {tab === 'students' && <DataTable rows={data.students} columns={cols} rowKey={s => s.id} onRow={s => nav(`${base}/students/${s.id}`)}
-          empty={<Empty icon="🧑‍🎓" title="Guruhda o‘quvchi yo‘q" action={!archived && <Btn onClick={() => setAdd(true)}>O‘quvchi qo‘shish</Btn>} />}
+          empty={<Empty icon="users" title="Guruhda o‘quvchi yo‘q" action={!archived && <Btn onClick={() => setAdd(true)}>O‘quvchi qo‘shish</Btn>} />}
           card={s => <><div className="row between"><b>{fullName(s)}</b><PayBadge status={s.pay_status} /></div><div className="row between"><DebtText status={s.pay_status} debt={s.debt} />{(s.phone || s.father_phone || s.mother_phone) && <a href={`tel:${s.phone || s.father_phone || s.mother_phone}`} onClick={e => e.stopPropagation()}>{fmtPhone(s.phone || s.father_phone || s.mother_phone)}</a>}</div></>} />}
         {tab === 'info' && <div className="card-body stack">
           <dl className="kv">
@@ -67,7 +67,7 @@ export default function GroupDetail() {
         </div>}
         {tab === 'waiting' && isAdmin && <div>
           <div className="toolbar"><Btn size="sm" onClick={() => setWait(true)}><Icon name="plus" size={16} />Kutish ro‘yxatiga qo‘shish</Btn></div>
-          {data.waiting.length === 0 ? <Empty icon="⏳" title="Kutish ro‘yxati bo‘sh" hint="Guruh to‘lganda o‘quvchilarni shu yerga qo‘shing" /> : data.waiting.map((w: any, i: number) => (
+          {data.waiting.length === 0 ? <Empty icon="clock" title="Kutish ro‘yxati bo‘sh" hint="Guruh to‘lganda o‘quvchilarni shu yerga qo‘shing" /> : data.waiting.map((w: any, i: number) => (
             <div key={w.id} className="list-card"><div className="row between"><b>{i + 1}. {fullName(w)}</b><div className="row"><Btn size="sm" onClick={() => enroll(w)}>Guruhga qo‘shish</Btn><Btn size="sm" variant="ghost" onClick={() => cancelWait(w)}>Olib tashlash</Btn></div></div>{w.note && <span className="muted small">{w.note}</span>}</div>
           ))}
         </div>}

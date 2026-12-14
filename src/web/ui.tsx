@@ -80,7 +80,7 @@ export function Field({ label, error, hint, children, full }: { label?: string; 
   return <div className={`field ${full ? 'full' : ''}`}>{label && <label>{label}</label>}{children}{error ? <span className="err-text">{error}</span> : hint ? <span className="hint">{hint}</span> : null}</div>
 }
 export const Spinner = () => <div className="loading-box"><span className="spinner" /></div>
-export const Empty = ({ icon = '🗂️', title, hint, action }: { icon?: string; title: string; hint?: string; action?: ReactNode }) => <div className="empty"><div className="ico">{icon}</div><b>{title}</b>{hint && <div className="small" style={{ marginTop: 4 }}>{hint}</div>}{action && <div style={{ marginTop: 14 }}>{action}</div>}</div>
+export const Empty = ({ icon = 'archive', title, hint, action }: { icon?: string; title: string; hint?: string; action?: ReactNode }) => <div className="empty"><div className="ico"><Icon name={icon} size={30} /></div><b>{title}</b>{hint && <div className="small" style={{ marginTop: 4 }}>{hint}</div>}{action && <div style={{ marginTop: 14 }}>{action}</div>}</div>
 export const ErrorBox = ({ error, retry }: { error: string; retry?: () => void }) => <div className="alert error" style={{ margin: 16 }}><Icon name="alert" /><div className="grow">{error}</div>{retry && <Btn size="sm" variant="secondary" onClick={retry}>Qayta urinish</Btn>}</div>
 export function Badge({ kind = '', children, dot }: { kind?: string; children: ReactNode; dot?: boolean }) { return <span className={`badge ${kind} ${dot ? 'dot' : ''}`}>{children}</span> }
 
@@ -150,8 +150,8 @@ export function DayPicker({ value, onChange }: { value: number[]; onChange: (v: 
 export function Tabs<T extends string>({ tabs, value, onChange }: { tabs: { key: T; label: string }[]; value: T; onChange: (k: T) => void }) {
   return <div className="tabs" role="tablist">{tabs.map(t => <button key={t.key} role="tab" aria-selected={value === t.key} className={`tab ${value === t.key ? 'on' : ''}`} onClick={() => onChange(t.key)}>{t.label}</button>)}</div>
 }
-export function Stat({ label, value, sub, accent, danger }: { label: string; value: ReactNode; sub?: ReactNode; accent?: boolean; danger?: boolean }) {
-  return <div className={`card stat ${accent ? 'accent' : ''} ${danger ? 'danger' : ''}`}><div className="label">{label}</div><div className="value">{value}</div>{sub && <div className="sub">{sub}</div>}</div>
+export function Stat({ label, value, sub, accent, danger, icon }: { icon?: string; label: string; value: ReactNode; sub?: ReactNode; accent?: boolean; danger?: boolean }) {
+  return <div className={`card stat ${accent ? 'accent' : ''} ${danger ? 'danger' : ''}`}>{icon && <span className="stat-ico"><Icon name={icon} size={18} /></span>}<div className="label">{label}</div><div className="value">{value}</div>{sub && <div className="sub">{sub}</div>}</div>
 }
 export function PageHead({ title, sub, actions }: { title: string; sub?: ReactNode; actions?: ReactNode }) {
   return <div className="page-head"><div><h1>{title}</h1>{sub && <p>{sub}</p>}</div>{actions && <div className="row wrap">{actions}</div>}</div>

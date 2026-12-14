@@ -45,7 +45,7 @@ export default function Notifications() {
           <label className="check"><input type="checkbox" checked={unread} onChange={e => { setUnread(e.target.checked); setPage(1) }} />Faqat o‘qilmaganlar</label>
           <select className="select" value={sort} onChange={e => setSort(e.target.value as any)}><option value="desc">Avval yangilari</option><option value="asc">Avval eskilari</option></select>
         </div>
-        {loading && !data ? <Spinner /> : error ? <ErrorBox error={error} retry={reload} /> : !data?.items.length ? <Empty icon="🔔" title="Bildirishnomalar yo‘q" /> : data.items.map((n: any) => (
+        {loading && !data ? <Spinner /> : error ? <ErrorBox error={error} retry={reload} /> : !data?.items.length ? <Empty icon="bell" title="Bildirishnomalar yo‘q" /> : data.items.map((n: any) => (
           <div key={n.id} className={`notif ${n.is_read ? 'read' : 'unread'}`} onClick={() => open(n)} role="button" tabIndex={0} onKeyDown={e => e.key === 'Enter' && open(n)}>
             <span className="dot" /><div className="grow"><div className="row between" style={{ alignItems: 'flex-start' }}><b>{n.title}</b><span className="xs muted nowrap">{timeAgo(n.created_at)}</span></div>{n.body && <div className="small muted" style={{ marginTop: 2 }}>{n.body}</div>}</div>{n.link && <Icon name="chevron" size={18} />}
           </div>

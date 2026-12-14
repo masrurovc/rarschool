@@ -89,7 +89,7 @@ export default function AttendanceSheet({ groupId, date, isAdmin, onSaved }: { g
         )}
       </div>
 
-      {students.length === 0 ? <Empty icon="🧑‍🎓" title="Guruhda faol o‘quvchi yo‘q" hint="Avval guruhga o‘quvchi qo‘shing" /> : (
+      {students.length === 0 ? <Empty icon="users" title="Guruhda faol o‘quvchi yo‘q" hint="Avval guruhga o‘quvchi qo‘shing" /> : (
         <div>
           {students.map(s => {
             const m = marks[s.id] ?? null, cls = m ?? 'unmarked'
