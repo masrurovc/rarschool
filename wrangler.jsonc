@@ -13,7 +13,7 @@
     {
       "binding": "DB",
       "database_name": "rar-med-school",
-      "database_id": "REPLACE_WITH_YOUR_D1_DATABASE_ID",
+      "database_id": "b5785ce0-dc8f-4a61-86d5-a6672e82772d",
       "migrations_dir": "migrations"
     }
   ],
