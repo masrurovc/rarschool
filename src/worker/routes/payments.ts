@@ -15,7 +15,7 @@ const app = new Hono<AppEnv>()
 app.use('*', requireAuth, requireRole('ADMIN'))
 
 const baseSelect = `
-  SELECT p.id, p.student_id, st.first_name, st.last_name, p.group_id, g.name group_name, p.amount, p.paid_at, p.method, p.source, p.status, p.receipt_no, p.note, p.created_at,
+  SELECT p.id, p.student_id, st.first_name, st.last_name, p.group_id, g.name group_name, p.amount, p.paid_at, p.method, p.source, p.status, p.receipt_no, p.note, p.created_at, p.period,
     u.first_name cb_first, u.last_name cb_last,
     COALESCE((SELECT SUM(r.amount) FROM payment_refunds r WHERE r.payment_id=p.id),0) refunded
   FROM payments p JOIN students st ON st.id=p.student_id JOIN groups g ON g.id=p.group_id LEFT JOIN users u ON u.id=p.created_by`
@@ -40,6 +40,7 @@ const paySchema = z.object({
   student_id: z.coerce.number().int().positive(), group_id: z.coerce.number().int().positive(),
   amount: zMoneyPos, paid_at: zDate.optional(), method: z.enum(['cash', 'click', 'bank']),
   note: zOptText(300).optional(), receipt_no: zOptText(60).optional(),
+  period: z.string().regex(/^\d{4}-(0[1-9]|1[0-2])$/, 'oy YYYY-MM ko‘rinishida bo‘lsin').nullish(),
   idempotency_key: z.string().trim().min(8).max(80).optional()
 })
 
@@ -56,6 +57,10 @@ app.post('/', async (c) => {
   await ensureSynced(db)
   await syncObligations(db, { studentId: d.student_id, groupId: d.group_id })
 
+  if (d.period) {
+    if (d.period > currentPeriod()) throw bad('Kelgusi oyni alohida tanlab bo‘lmaydi — summani avtomatik rejimda kiriting (oldindan to‘lov)')
+    if (!await first(db, `SELECT 1 x FROM payment_obligations WHERE student_id=? AND group_id=? AND period=? AND amount>0`, d.student_id, d.group_id, d.period)) throw bad('Tanlangan oy uchun majburiyat yo‘q')
+  }
   // Takroriy so‘rov himoyasi: bir xil idempotency_key bilan ikkinchi marta yozilmaydi
   if (d.idempotency_key) {
     const ex = await first<any>(db, `SELECT id FROM payments WHERE idempotency_key=?`, d.idempotency_key)
@@ -63,9 +68,9 @@ app.post('/', async (c) => {
   }
   let id: number
   try {
-    const r = await db.prepare(`INSERT INTO payments (student_id, group_id, amount, paid_at, method, source, receipt_no, note, idempotency_key, created_by)
-      VALUES (?,?,?,?,?,'manual', COALESCE(NULLIF(?,''), 'RMS-' || printf('%06d', (SELECT COALESCE(MAX(id),0)+1 FROM payments))), ?,?,?)`)
-      .bind(d.student_id, d.group_id, d.amount, paidAt, d.method, d.receipt_no ?? '', d.note ?? null, d.idempotency_key ?? null, u.id).run()
+    const r = await db.prepare(`INSERT INTO payments (student_id, group_id, amount, paid_at, method, source, receipt_no, note, idempotency_key, created_by, period)
+      VALUES (?,?,?,?,?,'manual', COALESCE(NULLIF(?,''), 'RMS-' || printf('%06d', (SELECT COALESCE(MAX(id),0)+1 FROM payments))), ?,?,?,?)`)
+      .bind(d.student_id, d.group_id, d.amount, paidAt, d.method, d.receipt_no ?? '', d.note ?? null, d.idempotency_key ?? null, u.id, d.period ?? null).run()
     id = r.meta.last_row_id as number
   } catch (e: any) {
     if (String(e?.message).includes('UNIQUE') && d.idempotency_key) {

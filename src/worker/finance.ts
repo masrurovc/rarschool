@@ -160,19 +160,33 @@ export interface Balance {
   student_id: number; group_id: number
   obligations: number; paid: number; debt: number; credit: number
   status: PayStatus; oldest_unpaid_period: string | null
+  targeted?: Record<string, number>; free?: number
 }
 
-/** FIFO: to‘lovlar eng eski majburiyatdan boshlab yopiladi. */
-export function statusFromObligations(rows: { period: string; amount: number }[], netPaid: number): { debt: number; status: PayStatus; oldest: string | null } {
-  const total = rows.reduce((s, r) => s + r.amount, 0)
-  const debt = Math.max(0, total - netPaid)
+/**
+ * Taqsimot: avval aniq oyga yo‘naltirilgan to‘lovlar (targeted) shu oyni yopadi, ortig‘i va
+ * yo‘naltirilmagan to‘lovlar (free) eng eski qarzdan boshlab (FIFO) yopiladi.
+ */
+export function allocate(rows: { period: string; amount: number }[], targeted: Record<string, number>, free: number) {
+  const sorted = [...rows].sort((a, b) => a.period.localeCompare(b.period))
+  let pool = Math.max(0, free)
+  const out = sorted.map(r => {
+    const t = Math.max(0, targeted[r.period] ?? 0), take = Math.min(r.amount, t); pool += t - take
+    return { ...r, paid: take, debt: r.amount - take }
+  })
+  // yo‘naltirilgan, lekin majburiyati yo‘q (kelgusi) oylar to‘lovi ham umumiy zaxiraga qo‘shiladi
+  for (const [p, v] of Object.entries(targeted)) if (!sorted.some(r => r.period === p)) pool += Math.max(0, v)
+  for (const r of out) { if (r.debt <= 0) continue; const c = Math.min(r.debt, pool); r.paid += c; r.debt -= c; pool -= c }
+  return { rows: out, credit: pool }
+}
+export function statusFromObligations(rows: { period: string; amount: number }[], netPaid: number, targeted: Record<string, number> = {}): { debt: number; status: PayStatus; oldest: string | null } {
+  const free = netPaid - Object.values(targeted).reduce((s, v) => s + v, 0)
+  const { rows: al } = allocate(rows, targeted, free)
+  const debt = al.reduce((s, r) => s + r.debt, 0)
   if (debt === 0) return { debt: 0, status: 'paid', oldest: null }
-  let remain = Math.max(0, netPaid)
-  for (const r of [...rows].sort((a, b) => a.period.localeCompare(b.period))) {
-    if (remain >= r.amount) { remain -= r.amount; continue }
-    return { debt, status: remain > 0 ? 'partial' : 'unpaid', oldest: r.period }
-  }
-  return { debt, status: 'unpaid', oldest: null }
+  const first = al.find(r => r.debt > 0)!
+  const anyPaid = al.some(r => r.paid > 0)
+  return { debt, status: first.paid > 0 || anyPaid ? 'partial' : 'unpaid', oldest: first.period }
 }
 
 export async function loadBalances(db: D1Database, w: { groupId?: number; studentId?: number; studentIds?: number[] } = {}): Promise<Map<string, Balance>> {
@@ -188,20 +202,20 @@ export async function loadBalances(db: D1Database, w: { groupId?: number; studen
   const where = cond.length ? ' AND ' + cond.join(' AND ') : ''
   const obl = await all<any>(db, `SELECT student_id, group_id, period, amount FROM payment_obligations WHERE period<=?${where}`, currentPeriod(), ...args)
   const pays = await all<any>(db,
-    `SELECT p.student_id, p.group_id, SUM(p.amount) - COALESCE(SUM((SELECT SUM(r.amount) FROM payment_refunds r WHERE r.payment_id=p.id)),0) net
-       FROM payments p WHERE p.status='confirmed'${where.replace(/group_id/g, 'p.group_id').replace(/student_id/g, 'p.student_id')} GROUP BY p.student_id, p.group_id`, ...args)
+    `SELECT p.student_id, p.group_id, COALESCE(p.period,'') period, SUM(p.amount) - COALESCE(SUM((SELECT SUM(r.amount) FROM payment_refunds r WHERE r.payment_id=p.id)),0) net
+       FROM payments p WHERE p.status='confirmed'${where.replace(/group_id/g, 'p.group_id').replace(/student_id/g, 'p.student_id')} GROUP BY p.student_id, p.group_id, COALESCE(p.period,'')`, ...args)
   const byKey = new Map<string, { period: string; amount: number }[]>()
   for (const o of obl) { const k = `${o.student_id}:${o.group_id}`; if (!byKey.has(k)) byKey.set(k, []); byKey.get(k)!.push(o) }
-  const paidMap = new Map<string, number>()
-  for (const p of pays) paidMap.set(`${p.student_id}:${p.group_id}`, p.net)
+  const paidMap = new Map<string, number>(), tgtMap = new Map<string, Record<string, number>>()
+  for (const p of pays) { const k = `${p.student_id}:${p.group_id}`; paidMap.set(k, (paidMap.get(k) ?? 0) + p.net); if (p.period) { const m = tgtMap.get(k) ?? {}; m[p.period] = (m[p.period] ?? 0) + p.net; tgtMap.set(k, m) } }
   const keys = new Set([...byKey.keys(), ...paidMap.keys()])
   const out = new Map<string, Balance>()
   for (const k of keys) {
     const rows = byKey.get(k) ?? [], paid = paidMap.get(k) ?? 0
     const total = rows.reduce((s, r) => s + r.amount, 0)
-    const s = statusFromObligations(rows, paid)
+    const tg = tgtMap.get(k) ?? {}, s = statusFromObligations(rows, paid, tg)
     const [sid, gid] = k.split(':').map(Number)
-    out.set(k, { student_id: sid, group_id: gid, obligations: total, paid, debt: s.debt, credit: Math.max(0, paid - total), status: s.status, oldest_unpaid_period: s.oldest })
+    out.set(k, { student_id: sid, group_id: gid, obligations: total, paid, debt: s.debt, credit: Math.max(0, paid - total), status: s.status, oldest_unpaid_period: s.oldest, targeted: tg, free: paid - Object.values(tg).reduce((a, v) => a + v, 0) })
   }
   return out
 }
@@ -240,11 +254,8 @@ export async function shiftTotals(db: D1Database, shift: { opened_at: string; cl
   }
 }
 
-/** Davrlar bo‘yicha to‘lov taqsimoti (FIFO) — o‘quvchi profili uchun. */
-export function allocateFifo(rows: { period: string; amount: number }[], netPaid: number) {
-  let remain = Math.max(0, netPaid)
-  return [...rows].sort((a, b) => a.period.localeCompare(b.period)).map(r => {
-    const covered = Math.min(r.amount, remain); remain -= covered
-    return { ...r, paid: covered, debt: r.amount - covered }
-  })
+/** Davrlar bo‘yicha to‘lov taqsimoti — o‘quvchi profili uchun. */
+export function allocateFifo(rows: { period: string; amount: number }[], b: { paid: number; targeted?: Record<string, number> }) {
+  const tg = b.targeted ?? {}
+  return allocate(rows, tg, b.paid - Object.values(tg).reduce((s, v) => s + v, 0)).rows
 }

@@ -78,7 +78,7 @@ const noHScroll = async (page) => assert.ok(await page.evaluate(() => document.d
     await check(`Admin mobil: ${name}`, async () => { await page.goto(base + path); await page.waitForSelector(`text=${text} >> visible=true`, { timeout: 8000 }); await page.waitForTimeout(600); await noHScroll(page); await page.screenshot({ path: `${shots}/m-admin-${name}.png`, fullPage: true }) })
   await check('Admin mobil: to‘lov oynasi — qarzdor oylar, tezkor tanlash, taqsimot', async () => {
     await page.goto(base + `/admin/students/${sid[1]}`); await page.click('button:has-text("To‘lov qabul qilish") >> visible=true'); await page.waitForSelector('.pay-sum'); await page.waitForSelector('.pay-months')
-    await page.click('.chips .chip >> nth=0'); await page.waitForSelector('.pay-plan'); await page.screenshot({ path: shots + '/m-pay-modal.png' })
+    await page.click('.pm-row.pick >> nth=0'); await page.waitForSelector('.pay-plan'); await page.waitForSelector('.pay-plan .badge-manual:has-text("tanlangan")'); assert.equal(await page.locator('.pm-row.pick.on').count(), 1); await page.screenshot({ path: shots + '/m-pay-modal.png' })
     assert.ok(await page.locator('.pay-plan .pm-row').count() >= 1)
     await page.keyboard.press('Escape')
   })

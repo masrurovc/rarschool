@@ -155,10 +155,10 @@ app.get('/:id', async (c) => {
   }
   out.freezes = await all(db, `SELECT id, start_date, end_date, reason, note, billing_rule, status, created_at FROM student_freezes WHERE student_id=? ORDER BY start_date DESC`, id)
   if (admin) {
-    out.payments = await all(db, `SELECT p.id, p.group_id, g.name group_name, p.amount, p.paid_at, p.method, p.source, p.status, p.receipt_no, p.note, p.created_at,
+    out.payments = await all(db, `SELECT p.id, p.group_id, g.name group_name, p.amount, p.paid_at, p.method, p.source, p.status, p.receipt_no, p.note, p.created_at, p.period,
         COALESCE((SELECT SUM(r.amount) FROM payment_refunds r WHERE r.payment_id=p.id),0) refunded FROM payments p JOIN groups g ON g.id=p.group_id WHERE p.student_id=? ORDER BY p.paid_at DESC, p.id DESC`, id)
     const obl = await all<any>(db, `SELECT group_id, period, base_price, amount, manual, note FROM payment_obligations WHERE student_id=? AND period<=? ORDER BY period`, id, currentPeriod())
-    out.obligations = [...bal.values()].flatMap(b => allocateFifo(obl.filter(o => o.group_id === b.group_id), b.paid).map(o => ({ ...o, group_id: b.group_id }))).sort((a, b) => b.period.localeCompare(a.period))
+    out.obligations = [...bal.values()].flatMap(b => allocateFifo(obl.filter(o => o.group_id === b.group_id), b).map(o => ({ ...o, group_id: b.group_id }))).sort((a, b) => b.period.localeCompare(a.period))
     out.pricing = await all(db, `SELECT p.id, p.group_id, g.name group_name, p.price, p.reason, p.effective_from, p.cancelled_at FROM student_pricing p LEFT JOIN groups g ON g.id=p.group_id WHERE p.student_id=? ORDER BY p.effective_from DESC, p.id DESC`, id)
     out.waiting = await all(db, `SELECT w.id, w.group_id, g.name group_name, w.created_at FROM waiting_list w JOIN groups g ON g.id=w.group_id WHERE w.student_id=? AND w.status='waiting'`, id)
   }

@@ -392,3 +392,9 @@ html, body, body * { -webkit-user-select: none !important; user-select: none !im
 input, textarea, [contenteditable="true"] { -webkit-user-select: text !important; user-select: text !important; }
 ::selection { background: transparent; } input::selection, textarea::selection { background: rgba(209,187,149,.55); }
 img, svg, a { -webkit-user-drag: none; }
+.pm-row.pick { width: 100%; border: 0; background: transparent; font: inherit; color: inherit; text-align: left; align-items: center; padding: 9px 8px; border-radius: 12px; cursor: pointer; border-bottom: 0; transition: background .2s, transform .2s var(--ease); }
+.pm-row.pick:active { transform: scale(.98); } .pm-row.pick:hover { background: rgba(209,187,149,.18); } .pm-row.pick.on { background: linear-gradient(150deg, rgba(209,187,149,.4), rgba(209,187,149,.18)); box-shadow: inset 0 0 0 1.5px rgba(185,150,80,.7); }
+.pm-name { flex: 1; } .pm-check { flex: none; width: 22px; height: 22px; border-radius: 7px; margin-right: 10px; display: grid; place-items: center; border: 2px solid rgba(43,26,71,.25); color: #fff; background: #fff; transition: all .2s; }
+.pm-row.pick.on .pm-check { background: var(--primary); border-color: var(--primary); }
+.pm-clear { align-self: flex-start; border: 0; background: transparent; color: var(--primary); font-weight: 700; font-size: 13px; padding: 6px 4px; cursor: pointer; }
+.pm-title .muted { font-weight: 500; }

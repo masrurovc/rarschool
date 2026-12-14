@@ -517,6 +517,31 @@ export async function run(base, sql) {
     assert.equal(p2.data.balance.debt, 0); assert.equal(p2.data.balance.credit, 600000); assert.equal(p2.data.balance.status, 'paid')
   })
 
+  await step('Aniq oy uchun to‘lov: tanlangan oy yopiladi, eng eski qarz qoladi', async () => {
+    const wd2 = ((new Date(today + 'T00:00:00Z').getUTCDay() + 6) % 7) + 1
+    const g = await admin.post('/api/groups', { name: 'Oy tanlash', teacher_ids: [S.t1], monthly_price: 200000, days: [wd2], start_time: '19:00', end_time: '20:00', start_date: today, capacity: 5 }); ok(g, 201)
+    const st = await admin.post('/api/students', { first_name: 'Tanlov', last_name: 'Oylik', phone: '90 777 11 22', group_id: g.data.id }); ok(st, 201)
+    const cur = today.slice(0, 7), prevP = (n) => { const t = Number(cur.slice(0, 4)) * 12 + Number(cur.slice(5, 7)) - 1 - n; return `${Math.floor(t / 12)}-${String((t % 12) + 1).padStart(2, '0')}` }
+    for (const n of [2, 1]) ok(await admin.post('/api/payments/obligations', { student_id: st.data.id, group_id: g.data.id, period: prevP(n), amount: 200000 }), 201)
+    const base = { student_id: st.data.id, group_id: g.data.id, method: 'cash' }
+    assert.equal((await admin.post('/api/payments', { ...base, amount: 1000, period: '2000-01', idempotency_key: 'tgt-bad-00001' })).status, 400)
+    assert.equal((await admin.post('/api/payments', { ...base, amount: 1000, period: '2999-01', idempotency_key: 'tgt-bad-00002' })).status, 400)
+    // faqat o‘rtadagi oyni yopamiz (eng eski emas)
+    const p1 = await admin.post('/api/payments', { ...base, amount: 200000, period: prevP(1), idempotency_key: 'tgt-month-0001' }); ok(p1, 201)
+    assert.equal(p1.data.balance.debt, 400000); assert.equal(p1.data.balance.oldest_unpaid_period, prevP(2))
+    const pr = await admin.get(`/api/students/${st.data.id}`)
+    assert.equal(pr.data.obligations.find(o => o.period === prevP(1)).debt, 0); assert.equal(pr.data.obligations.find(o => o.period === prevP(2)).debt, 200000)
+    // oyni to‘ldirib ortig‘i bo‘lsa — qolgani eng eski qarzga ketadi
+    const p2 = await admin.post('/api/payments', { ...base, amount: 250000, period: prevP(1), idempotency_key: 'tgt-month-0002' }); ok(p2, 201)
+    assert.equal(p2.data.balance.debt, 150000)
+    const pr2 = await admin.get(`/api/students/${st.data.id}`)
+    assert.equal(pr2.data.obligations.find(o => o.period === prevP(2)).debt, 0); assert.equal(pr2.data.obligations.find(o => o.period === cur).debt, 150000)
+    // bekor qilinsa taqsimot qayta hisoblanadi
+    ok(await admin.post(`/api/payments/${p1.data.id}/void`, { reason: 'sinov bekor' }))
+    const pr3 = await admin.get(`/api/students/${st.data.id}`)
+    assert.equal(pr3.data.totals.debt, 350000)
+  })
+
   await step('SQL in‘ektsiya urinishlari xavfsiz', async () => {
     const r = await admin.get("/api/students?q=' OR 1=1 --"); ok(r); assert.equal(r.data.total, 0)
     const r2 = await admin.get("/api/groups?subject_id=1 OR 1=1"); assert.ok([200, 400].includes(r2.status))
