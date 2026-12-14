@@ -28,7 +28,7 @@ export default function ChangePassword({ forced }: { forced?: boolean }) {
   const { refresh, logout } = useAuth()
   return (
     <div className="login-page">
-      <div className="login-hero"><img src="/logo.png" alt="" /><div><h1>RAR MED SCHOOL</h1><p>Xavfsizlik uchun yangi parol o‘rnating</p></div></div>
+      <div className="login-hero"><img src="/logo.png" alt="" /><div><h1>Rar Med Boshqaruv</h1><p>Xavfsizlik uchun yangi parol o‘rnating</p></div></div>
       <div className="login-form"><div className="login-card stack">
         <div><h1>Parolni almashtiring</h1><p className="muted" style={{ margin: '6px 0 0' }}>Administrator bergan vaqtinchalik parolni o‘zingiz tanlagan yangi parolga almashtirishingiz shart.</p></div>
         <ChangePasswordForm forced={forced} onDone={refresh} />

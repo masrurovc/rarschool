@@ -70,6 +70,18 @@ const noHScroll = async (page) => assert.ok(await page.evaluate(() => document.d
   await ctx.close()
 }
 
+// ADMIN — mobil (liquid glass, Ko‘proq varaqi, brend havolasi, PWA)
+{
+  const ctx = await browser.newContext({ viewport: { width: 390, height: 844 }, deviceScaleFactor: 2, isMobile: true, hasTouch: true }), page = await ctx.newPage(); track(page, 'admin-m')
+  await page.goto(base + '/'); await page.fill('#login', 'admin'); await page.fill('input[type=password]', 'Admin12345'); await page.click('button[type=submit]'); await page.waitForURL('**/admin')
+  for (const [name, path, text] of [['dashboard', '/admin', 'Bugungi tushum'], ['groups', '/admin/groups', 'Biologiya A'], ['group', `/admin/groups/${g.id}`, 'Rahimov'], ['students', '/admin/students', 'Yusupova'], ['student', `/admin/students/${sid[1]}`, '200 000'], ['payments', '/admin/payments', '500 000'], ['teachers', '/admin/teachers', 'Aliyev'], ['cash', '/admin/cash', 'Asosiy kassa'], ['reports', '/admin/reports', 'Hisobot turi'], ['import', '/admin/import', 'Shablonni yuklab oling'], ['settings', '/admin/settings', 'Moliyaviy']])
+    await check(`Admin mobil: ${name}`, async () => { await page.goto(base + path); await page.waitForSelector(`text=${text} >> visible=true`, { timeout: 8000 }); await page.waitForTimeout(600); await noHScroll(page); await page.screenshot({ path: `${shots}/m-admin-${name}.png`, fullPage: true }) })
+  await check('Admin mobil: Ko‘proq varaqi ochiladi va sahifaga o‘tadi', async () => { await page.goto(base + '/admin'); await page.waitForSelector('.bottom-nav'); await page.click('.bottom-nav button'); await page.waitForSelector('.sheet .tile'); await page.waitForTimeout(500); await page.screenshot({ path: shots + '/m-admin-sheet.png' }); await page.click('.sheet .tile:has-text("Kassa")'); await page.waitForURL('**/admin/cash'); assert.equal(await page.locator('.sheet').count(), 0) })
+  await check('Admin mobil: brend nomiga bosilsa bosh sahifaga o‘tadi', async () => { await page.goto(base + '/admin/groups'); await page.click('.mobile-top .brand'); await page.waitForURL(u => new URL(u).pathname === '/admin') })
+  await check('PWA: manifest va service worker', async () => { const m = await (await fetch(base + '/manifest.webmanifest')).json(); assert.equal(m.name, 'Rar Med Boshqaruv'); assert.equal(m.display, 'standalone'); for (const i of m.icons) assert.equal((await fetch(base + i.src)).status, 200); const sw = await fetch(base + '/sw.js'); assert.equal(sw.status, 200); assert.match(await sw.text(), /fetch/) })
+  await ctx.close()
+}
+
 // O‘QITUVCHI — mobil
 {
   const ctx = await browser.newContext({ viewport: { width: 390, height: 844 }, deviceScaleFactor: 2, isMobile: true, hasTouch: true }), page = await ctx.newPage(); track(page, 'teacher')

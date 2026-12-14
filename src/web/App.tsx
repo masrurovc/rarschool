@@ -1,4 +1,4 @@
-import { lazy, Suspense } from 'react'
+import { lazy, Suspense, useEffect } from 'react'
 import { Navigate, Route, Routes } from 'react-router-dom'
 import { useAuth } from './auth'
 import { Spinner } from './ui'
@@ -16,8 +16,19 @@ const GroupDetail = lazy(() => import('./pages/GroupDetail'))
 const StudentProfile = lazy(() => import('./pages/StudentProfile'))
 const Notifications = lazy(() => import('./pages/Notifications'))
 
+const idle = (f: () => void) => ('requestIdleCallback' in window ? (window as any).requestIdleCallback(f, { timeout: 3000 }) : setTimeout(f, 1200))
+function preload(role: string) { // sahifa fayllarini oldindan yuklaymiz — sahifalar orasida kutish bo‘lmaydi
+  const common = [() => import('./pages/GroupDetail'), () => import('./pages/StudentProfile'), () => import('./pages/Notifications'), () => import('./components/Forms'), () => import('./components/AttendanceSheet')]
+  const admin = [() => import('./pages/admin/Dashboard'), () => import('./pages/admin/Teachers'), () => import('./pages/admin/Groups'), () => import('./pages/admin/Students'), () => import('./pages/admin/Payments'), () => import('./pages/admin/Cash'), () => import('./pages/admin/Reports'), () => import('./pages/admin/Settings'), () => import('./pages/admin/Import'), () => import('./pages/admin/AdminAttendance'), () => import('./pages/admin/TeacherProfile')]
+  const teacher = [() => import('./pages/teacher/Home'), () => import('./pages/teacher/Groups'), () => import('./pages/teacher/Attendance'), () => import('./pages/teacher/History'), () => import('./pages/teacher/Profile')]
+  const list = [...(role === 'ADMIN' ? admin : teacher), ...common]
+  let i = 0; const next = () => { if (i < list.length) { list[i++]().catch(() => {}); idle(next) } }; idle(next)
+}
+
 export default function App() {
   const { me, loading } = useAuth()
+  const role = me?.role
+  useEffect(() => { if (role) preload(role) }, [role])
   if (loading) return <Spinner />
   if (!me) return <Login />
   if (me.must_change_password) return <ChangePassword forced />

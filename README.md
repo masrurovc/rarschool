@@ -72,3 +72,11 @@ npm run test:ui   # Chromium: admin (desktop) va o‘qituvchi (mobil 390px) oqim
 - Argon2id Workers’da amaliy emas → PBKDF2 (Web Crypto) ishlatilgan.
 - Haqiqiy Cloudflare hisobiga joylash (deploy) bu muhitda bajarilmagan — kalitlar yo‘q; `wrangler deploy` sizda ishga tushiriladi.
 - Click bilan jonli (haqiqiy kalitlar) sinov o‘tkazilmagan; imzo va oqim test kalitlari bilan tekshirilgan.
+
+## Ilova sifatida o‘rnatish (PWA)
+
+Sayt "Rar Med Boshqaruv" nomli ilova sifatida o‘rnatiladi (HTTPS orqali, masalan workers.dev):
+- **Android / Desktop (Chrome, Edge):** "Ilovani o‘rnatish" tugmasi yoki manzil satridagi o‘rnatish belgisi.
+- **iPhone / iPad:** Safari → Ulashish → "Ekranga qo‘shish".
+- **Mac Safari:** Fayl → "Dockka qo‘shish".
+Service worker `/api/*` so‘rovlarini hech qachon keshlamaydi.

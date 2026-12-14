@@ -1,0 +1,23 @@
+{
+  "name": "Rar Med Boshqaruv",
+  "short_name": "Rar Med",
+  "description": "Rar Med School — davomat va to‘lov boshqaruvi",
+  "id": "/",
+  "start_url": "/",
+  "scope": "/",
+  "display": "standalone",
+  "display_override": ["standalone", "minimal-ui"],
+  "orientation": "portrait-primary",
+  "lang": "uz",
+  "background_color": "#221435",
+  "theme_color": "#221435",
+  "categories": ["education", "business", "productivity"],
+  "icons": [
+    { "src": "/icon-192.png", "sizes": "192x192", "type": "image/png", "purpose": "any" },
+    { "src": "/icon-512.png", "sizes": "512x512", "type": "image/png", "purpose": "any" },
+    { "src": "/icon-maskable-512.png", "sizes": "512x512", "type": "image/png", "purpose": "maskable" }
+  ],
+  "shortcuts": [
+    { "name": "Davomat", "short_name": "Davomat", "url": "/teacher/attendance", "icons": [{ "src": "/icon-192.png", "sizes": "192x192" }] }
+  ]
+}

@@ -5,6 +5,9 @@ import './styles.css'
 import App from './App'
 import { AuthProvider } from './auth'
 import { UiProvider } from './ui'
+import { registerServiceWorker } from './pwa'
+
+registerServiceWorker()
 
 createRoot(document.getElementById('root')!).render(
   <StrictMode><BrowserRouter><UiProvider><AuthProvider><App /></AuthProvider></UiProvider></BrowserRouter></StrictMode>
