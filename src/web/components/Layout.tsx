@@ -10,7 +10,7 @@ const ADMIN_NAV = [
   { to: '/admin/groups', label: 'Guruhlar', icon: 'groups' }, { to: '/admin/students', label: 'O‘quvchilar', icon: 'users' },
   { to: '/admin/attendance', label: 'Davomat', icon: 'checksq' }, { to: '/admin/payments', label: 'To‘lovlar', icon: 'wallet' },
   { to: '/admin/cash', label: 'Kassa', icon: 'cash' }, { to: '/admin/reports', label: 'Hisobotlar', icon: 'chart' },
-  { to: '/admin/notifications', label: 'Bildirishnomalar', icon: 'bell', badge: true }, { to: '/admin/settings', label: 'Sozlamalar', icon: 'settings' }
+  { to: '/admin/import', label: 'Import', icon: 'upload' }, { to: '/admin/notifications', label: 'Bildirishnomalar', icon: 'bell', badge: true }, { to: '/admin/settings', label: 'Sozlamalar', icon: 'settings' }
 ]
 const TEACHER_NAV = [
   { to: '/teacher', label: 'Bosh sahifa', icon: 'home', end: true }, { to: '/teacher/attendance', label: 'Davomat', icon: 'checksq' },

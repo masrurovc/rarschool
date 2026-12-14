@@ -1,4 +1,5 @@
 import { useState } from 'react'
+import { Link } from 'react-router-dom'
 import { api, qs } from '../../api'
 import { Badge, Btn, ErrorBox, Field, Modal, MoneyInput, Pager, PageHead, Spinner, Stat, Tabs, useApi, useSubmit, useUi } from '../../ui'
 import { fmtDate, fmtDateTime, som, todayTk } from '../../format'
@@ -50,7 +51,7 @@ function Expenses() {
   const { data, loading, error, reload } = useApi<any>(`/api/expenses${qs({ page, limit: 15 })}`)
   const { busy, error: aerr, run, setError } = useSubmit()
   return <div className="card">
-    <div className="card-head row between wrap"><b>Faol xarajatlar jami: {data ? som(data.sum_active) : '…'}</b><Btn onClick={() => { setAdd(true); setError(null) }}><Icon name="plus" size={18} />Xarajat qo‘shish</Btn></div>
+    <div className="card-head row between wrap"><b>Faol xarajatlar jami: {data ? som(data.sum_active) : '…'}</b><span className="row wrap"><Link className="btn secondary" to="/admin/import?type=expenses"><Icon name="upload" size={18} />Excel import</Link><Btn onClick={() => { setAdd(true); setError(null) }}><Icon name="plus" size={18} />Xarajat qo‘shish</Btn></span></div>
     {loading && !data ? <Spinner /> : error || !data ? <ErrorBox error={error || 'Xatolik'} retry={reload} /> : data.items.length === 0 ? <div className="card-body muted">Xarajatlar yo‘q</div> : <div className="table-wrap"><table className="table"><thead><tr><th>Sana</th><th>Turi</th><th>Izoh</th><th className="num">Summa</th><th /></tr></thead><tbody>{data.items.map((e: any) => <tr key={e.id} style={e.status === 'voided' ? { opacity: .5 } : undefined}><td>{fmtDate(e.expense_date)}</td><td>{EXPENSE_CATEGORIES[e.category]}{e.paid_from === 'cash' ? ' • kassadan' : ''}</td><td>{e.note || '—'}</td><td className="num">{som(e.amount)}</td><td>{e.status === 'voided' ? <Badge kind="danger">Bekor</Badge> : <Btn size="sm" variant="danger-ghost" onClick={() => { setV(e); setReason(''); setError(null) }}>Bekor qilish</Btn>}</td></tr>)}</tbody></table></div>}
     {data && <Pager page={page} limit={15} total={data.total} onPage={setPage} />}
     {add && <Modal title="Yangi xarajat" onClose={() => setAdd(false)} footer={<><Btn variant="secondary" onClick={() => setAdd(false)}>Bekor qilish</Btn><Btn loading={busy} onClick={() => run(async () => { await api.post('/api/expenses', { category: f.category, amount: Number(f.amount), expense_date: f.date, note: f.note || undefined, paid_from: f.paid_from }); setAdd(false); toast('Xarajat qo‘shildi', 'success'); reload() })}>Saqlash</Btn></>}>

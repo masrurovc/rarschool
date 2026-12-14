@@ -57,10 +57,13 @@ Click kabinetida Prepare/Complete URL: `https://<domen>/api/click/callback`. Imz
 - Boshqa guruhga ko‘chirilganda ikkala guruh uchun o‘sha oyga majburiyat hosil bo‘lishi mumkin — kerak bo‘lsa individual narx/chegirma bilan tuzatiladi.
 - Kelajakdagi narx modellari uchun `groups.price_model` ustuni tayyor. Telegram uchun `src/worker/notify.ts` dagi dispatcher ilgagi tayyor (hozircha faqat tizim ichidagi bildirishnomalar, polling).
 
+## Ommaviy import (Excel / CSV)
+Admin → **Import** bo‘limi: o‘qituvchilar, guruhlar, o‘quvchilar, to‘lovlar, xarajatlar. Har bir tur uchun saytdan **shablon (.xlsx)** yuklab olinadi (2-varaqda har ustun uchun yo‘riqnoma), to‘ldirilib qayta yuklanadi: **Tekshirish** (qator-qator xatolar) → **Import qilish** (bo‘laklab yoziladi, katta fayllar ham ishlaydi; xatolar hisoboti CSV sifatida yuklanadi). Tartib: o‘qituvchilar → guruhlar → o‘quvchilar → to‘lovlar. Qatorlar oddiy formalar ishlatadigan API orqali yoziladi — bir xil validatsiya, audit va bildirishnomalar. Takroriy yuklashdan himoya: to‘lovlar fayl xeshi bo‘yicha idempotent, boshqa turlarda mavjud yozuvlar aniqlanadi.
+
 ## Testlar
 ```bash
 npm run typecheck
-npm test          # 53 ta integratsion test: haqiqiy Worker + lokal D1 (28 majburiy senariy + xavfsizlik, Click, import, eksport)
+npm test          # 54 ta integratsion test: haqiqiy Worker + lokal D1 (28 majburiy senariy + xavfsizlik, Click, import, eksport)
 npm run test:ui   # Chromium: admin (desktop) va o‘qituvchi (mobil 390px) oqimlari, skrinshotlar .tmp/shots/
 ```
 `npm test` Worker ni yangi bazada ishga tushiradi: login/CSRF/brute‑force, fan avtomatik aniqlanishi, davomat (belgilanmagan holat, takroriy sessiya yo‘q), 500 000 majburiyat → 300 000 to‘lov → 200 000 qarz o‘qituvchiga ko‘rinishi → to‘liq to‘lov, ko‘chirish, muzlatish, individual narx, kassa, hisobotlar (PDF/XLSX/CSV), IDOR/rol tekshiruvlari, audit o‘zgarmasligi, Click imzo va idempotentlik, Excel import.

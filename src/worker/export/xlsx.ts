@@ -83,11 +83,11 @@ function infoSheet(r: ReportResult, generated: string): string {
   let n = 1
   const add = (cells: string) => rows.push(`<row r="${n++}">${cells}</row>`)
   add(cell('A1', 'Rar Med School', 10, 's')); add(cell(`A${n}`, r.title, 2)); 
-  add(cell(`A${n}`, 'Shakllantirilgan:', 11) + cell(`B${n}`, generated, 2))
-  add(cell(`A${n}`, 'Davr:', 11) + cell(`B${n}`, `${r.from} — ${r.to}`, 2))
+  const tpl = r.key.startsWith('template')
+  if (!tpl) { add(cell(`A${n}`, 'Shakllantirilgan:', 11) + cell(`B${n}`, generated, 2)); add(cell(`A${n}`, 'Davr:', 11) + cell(`B${n}`, `${r.from} — ${r.to}`, 2)) }
   for (const f of r.filters) add(cell(`A${n}`, f.label + ':', 11) + cell(`B${n}`, f.value, 2))
   n++
-  add(cell(`A${n}`, 'Asosiy ko‘rsatkichlar', 7) + cell(`B${n}`, '', 7))
+  add(cell(`A${n}`, tpl ? 'Yo‘riqnoma' : 'Asosiy ko‘rsatkichlar', 7) + cell(`B${n}`, '', 7))
   for (const s of r.summary) {
     const st = s.type === 'money' ? 4 : s.type === 'percent' ? 5 : 3
     add(cell(`A${n}`, s.label, 2) + (typeof s.value === 'number' ? cell(`B${n}`, s.value, st, 'n') : cell(`B${n}`, s.value, 2)))

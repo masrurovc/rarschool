@@ -1,5 +1,5 @@
 import { useState } from 'react'
-import { useNavigate } from 'react-router-dom'
+import { Link, useNavigate } from 'react-router-dom'
 import { qs } from '../../api'
 import { Badge, Btn, Column, DataTable, ErrorBox, Field, GroupStatusBadge, Pager, PageHead, Spinner, useApi, useDebounced } from '../../ui'
 import { scheduleText, som } from '../../format'
@@ -25,7 +25,7 @@ export default function Groups() {
   ]
   return (
     <>
-      <PageHead title="Guruhlar" actions={<Btn onClick={() => setAdd(true)}><Icon name="plus" size={18} />Yangi guruh</Btn>} />
+      <PageHead title="Guruhlar" actions={<><Link className="btn secondary" to="/admin/import?type=groups"><Icon name="upload" size={18} />Excel import</Link><Btn onClick={() => setAdd(true)}><Icon name="plus" size={18} />Yangi guruh</Btn></>} />
       <div className="card card-pad form-grid mb">
         <Field label="Qidirish"><input className="input" placeholder="Guruh yoki fan nomi" value={f.q} onChange={e => set('q', e.target.value)} /></Field>
         <Field label="Fan"><select className="select" value={f.subject_id} onChange={e => set('subject_id', e.target.value)}><option value="">Barchasi</option>{(subjects.data?.items ?? []).map((s: any) => <option key={s.id} value={s.id}>{s.name}</option>)}</select></Field>

@@ -1,5 +1,5 @@
 import { useState } from 'react'
-import { useNavigate } from 'react-router-dom'
+import { Link, useNavigate } from 'react-router-dom'
 import { api, qs } from '../../api'
 import { Badge, Btn, Column, DataTable, ErrorBox, Field, Modal, Pager, PageHead, PasswordInput, PhoneInput, Spinner, TagInput, useApi, useDebounced, useSubmit, useUi } from '../../ui'
 import { fmtDateTime, fmtPhone } from '../../format'
@@ -42,7 +42,7 @@ export default function Teachers() {
   ]
   return (
     <>
-      <PageHead title="O‘qituvchilar" actions={<Btn onClick={() => setAdd(true)}><Icon name="plus" size={18} />Yangi o‘qituvchi</Btn>} />
+      <PageHead title="O‘qituvchilar" actions={<><Link className="btn secondary" to="/admin/import?type=teachers"><Icon name="upload" size={18} />Excel import</Link><Btn onClick={() => setAdd(true)}><Icon name="plus" size={18} />Yangi o‘qituvchi</Btn></>} />
       <div className="card card-pad form-grid mb">
         <Field label="Qidirish"><input className="input" placeholder="Ism, login yoki telefon" value={q} onChange={e => { setQ(e.target.value); setPage(1) }} /></Field>
         <Field label="Holat"><select className="select" value={status} onChange={e => { setStatus(e.target.value); setPage(1) }}><option value="">Barchasi</option><option value="active">Faol</option><option value="inactive">Bloklangan</option></select></Field>

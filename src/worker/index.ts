@@ -17,6 +17,7 @@ import importer from './routes/importer'
 import reports from './routes/reports'
 import waiting from './routes/waiting'
 import { syncObligations } from './finance'
+import { appRef } from './appRef'
 
 const app = new Hono<AppEnv>()
 
@@ -39,7 +40,7 @@ app.route('/api/notifications', notifications)
 app.route('/api/announcements', announcements)
 app.route('/api/dashboard', dashboard)
 app.route('/api/admin', admin)
-app.route('/api/import/students', importer)
+app.route('/api/import', importer)
 app.route('/api/reports', reports)
 
 app.notFound((c) => c.json({ error: 'Topilmadi' }, 404))
@@ -52,6 +53,8 @@ app.onError((err, c) => {
   console.error('Server xatosi:', err instanceof Error ? err.stack : err) // parollar hech qachon logga yozilmaydi
   return c.json({ error: 'Server xatosi. Birozdan keyin qayta urinib ko‘ring' }, 500)
 })
+
+appRef.fetch = (req, env, ctx) => app.fetch(req, env, ctx)
 
 export default {
   fetch: app.fetch,

@@ -9,7 +9,7 @@ import { AdminLayout, TeacherLayout } from './components/Layout'
 const A = {
   Dashboard: lazy(() => import('./pages/admin/Dashboard')), Teachers: lazy(() => import('./pages/admin/Teachers')), TeacherProfile: lazy(() => import('./pages/admin/TeacherProfile')),
   Groups: lazy(() => import('./pages/admin/Groups')), Students: lazy(() => import('./pages/admin/Students')), Payments: lazy(() => import('./pages/admin/Payments')),
-  Cash: lazy(() => import('./pages/admin/Cash')), Reports: lazy(() => import('./pages/admin/Reports')), Settings: lazy(() => import('./pages/admin/Settings')), Attendance: lazy(() => import('./pages/admin/AdminAttendance'))
+  Cash: lazy(() => import('./pages/admin/Cash')), Reports: lazy(() => import('./pages/admin/Reports')), Settings: lazy(() => import('./pages/admin/Settings')), Attendance: lazy(() => import('./pages/admin/AdminAttendance')), Import: lazy(() => import('./pages/admin/Import'))
 }
 const T = { Home: lazy(() => import('./pages/teacher/Home')), Groups: lazy(() => import('./pages/teacher/Groups')), Attendance: lazy(() => import('./pages/teacher/Attendance')), History: lazy(() => import('./pages/teacher/History')), Profile: lazy(() => import('./pages/teacher/Profile')) }
 const GroupDetail = lazy(() => import('./pages/GroupDetail'))
@@ -34,7 +34,7 @@ export default function App() {
             <Route path="attendance" element={<A.Attendance />} />
             <Route path="payments" element={<A.Payments />} /><Route path="cash" element={<A.Cash />} />
             <Route path="reports" element={<A.Reports />} /><Route path="notifications" element={<Notifications />} />
-            <Route path="settings" element={<A.Settings />} />
+            <Route path="settings" element={<A.Settings />} /><Route path="import" element={<A.Import />} />
           </Route>
         ) : (
           <Route path="/teacher" element={<TeacherLayout />}>

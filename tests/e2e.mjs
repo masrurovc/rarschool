@@ -426,6 +426,49 @@ export async function run(base, sql) {
     const t = await admin.get('/api/import/students/template'); ok(t); assert.equal(t.data.slice(0, 2).toString(), 'PK')
   })
 
+  await step('Barcha ro‘yxatlar importi: shablon → to‘ldirish → yuklash (o‘qituvchi, guruh, o‘quvchi, to‘lov, xarajat)', async () => {
+    const hdr = async (type) => { // shablonning birinchi varag‘idagi sarlavhalar (haqiqiy yuklab olingan fayldan)
+      const t = await admin.get(`/api/import/${type}/template`); ok(t); assert.equal(t.data.slice(0, 2).toString(), 'PK')
+      const sheet = strFromU8(unzipSync(new Uint8Array(t.data))['xl/worksheets/sheet1.xml'])
+      return [...sheet.match(/<row r="1"[\s\S]*?<\/row>/)[0].matchAll(/<t[^>]*>([\s\S]*?)<\/t>/g)].map(m => m[1])
+    }
+    const csvOf = (head, rows) => [head, ...rows].map(r => r.map(c => `"${String(c).replace(/"/g, '""')}"`).join(',')).join('\n')
+    const up = async (type, mode, csv, extra = {}) => { const f = new FormData(); f.append('file', new Blob([csv], { type: 'text/csv' }), type + '.csv'); f.append('mode', mode); for (const [k, v] of Object.entries(extra)) f.append(k, v); return admin.post(`/api/import/${type}`, f) }
+    const run = async (type, rows, expectValid) => {
+      const csv = csvOf(await hdr(type), rows)
+      const chk = await up(type, 'check', csv); ok(chk); assert.equal(chk.data.valid, expectValid, `${type}: ${JSON.stringify(chk.data.rows.filter(r => !r.ok))}`)
+      let imported = 0, off = 0, last; const errs = []
+      do { last = await up(type, 'commit', csv, { offset: String(off), limit: '2' }); ok(last); imported += last.data.imported; errs.push(...last.data.errors); off = last.data.next_offset } while (!last.data.done)
+      assert.equal(imported, expectValid, `${type} import: ${JSON.stringify(errs)}`)
+      return csv
+    }
+    // 1) O‘qituvchilar (bir qator xato: parol zaif)
+    await run('teachers', [['Sardor', 'Import', '901112233', 'sardor.i', 'Vaqt12345', 'Fizika', 'ha'], ['Nodira', 'Import', '', 'nodira.i', 'Vaqt12345', 'Fizika, Matematika', ''], ['Xato', 'Qator', '', 'xato.q', '123', 'Fizika', '']], 2)
+    // 2) Guruhlar
+    const today = tashkentToday(), wd2 = isoWd(today)
+    const dayName = ['', 'Du', 'Se', 'Ch', 'Pa', 'Ju', 'Sh', 'Ya'][wd2]
+    await run('groups', [['Fizika Import A', 'sardor.i', '', '400000', `${dayName}, Ju`, '14:00', '15:30', '', '', '10', '5', ''], ['Fizika Import B', 'Import Nodira', 'Fizika', '300 000', 'Du', '0.5', '0.5625', today.split('-').reverse().join('.'), '', '', '', ''], ['Noto‘g‘ri', 'yoq.odam', '', '100000', 'Du', '10:00', '11:00', '', '', '', '', '']], 2)
+    const gl = await admin.get('/api/groups?q=Fizika%20Import'); ok(gl); assert.equal(gl.data.total, 2)
+    const ga = gl.data.items.find(g => g.name === 'Fizika Import A'); assert.equal(ga.monthly_price, 400000); assert.equal(ga.subject_name, 'Fizika'); assert.equal(ga.capacity, 10)
+    const gb = gl.data.items.find(g => g.name === 'Fizika Import B'); assert.equal(gb.monthly_price, 300000); assert.equal(gb.schedule[0].start_time, '12:00')
+    // 3) O‘quvchilar guruhga
+    await run('students', [['Ali', 'Importov', '901234500', '', '', 'Fizika Import A'], ['Vali', 'Importov', '901234501', '', '', 'Fizika Import A'], ['Guruhsiz', 'Importov', '', '', '', '']], 3)
+    // 4) To‘lovlar (bir xil fayl qayta yuklanganda takrorlanmaydi)
+    const payCsv = await run('payments', [['Importov Ali', '', 'Fizika Import A', '400000', '', 'Naqd', '', 'import'], ['Importov Vali', '', 'Fizika Import A', '150000', today.split('-').reverse().join('.'), 'Click', 'CH-1', ''], ['Importov Guruhsiz', '', 'Fizika Import A', '1000', '', 'Naqd', '', '']], 2)
+    const again = await up('payments', 'commit', payCsv, { offset: '0', limit: '50' }); ok(again); assert.equal(again.data.imported, 0); assert.equal(again.data.duplicates, 2)
+    const pl = await admin.get('/api/payments?q=Importov'); ok(pl); assert.equal(pl.data.total, 2); assert.equal(pl.data.sum_confirmed, 550000)
+    const sv = await admin.get('/api/students?q=Vali%20Importov'); ok(sv); assert.equal(sv.data.items[0].pay_status, 'partial'); assert.ok(sv.data.items[0].debt > 0)
+    // 5) Xarajatlar (qayta yuklash — dublikat sifatida rad etiladi)
+    const expCsv = await run('expenses', [['Ijara', '3 000 000', '', 'Kassadan', 'import ijara'], ['Kommunal to‘lovlar', '200000', today.split('-').reverse().join('.'), 'Boshqa', ''], ['Noma’lum tur', '1000', '', '', '']], 2)
+    const re = await up('expenses', 'check', expCsv); assert.equal(re.data.valid, 0)
+    // Excel serial sana + noto‘g‘ri sarlavha
+    const bad = await up('teachers', 'check', 'A,B\n1,2'); assert.equal(bad.status, 400)
+    // O‘qituvchi import qila olmaydi
+    const f = new FormData(); f.append('file', new Blob(['x'], { type: 'text/csv' }), 'x.csv'); f.append('mode', 'check')
+    const tf = await teacher.post('/api/import/teachers', f); assert.equal(tf.status, 403)
+    const aud = await admin.get('/api/admin/audit?action=import'); ok(aud); assert.ok(aud.data.total >= 5)
+  })
+
   console.log('\n— Dashboard —')
   await step('Admin va o‘qituvchi dashboardlari real ma’lumot qaytaradi', async () => {
     const d = await admin.get('/api/dashboard/admin'); ok(d)
