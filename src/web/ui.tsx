@@ -1,3 +1,4 @@
+import { createPortal } from 'react-dom'
 import { createContext, ReactNode, useCallback, useContext, useEffect, useMemo, useRef, useState } from 'react'
 import { Icon } from './icons'
 import { ApiError, api } from './api'
@@ -37,18 +38,45 @@ interface Toast { id: number; msg: string; kind: 'info' | 'success' | 'error' }
 interface Ctx { toast: (msg: string, kind?: Toast['kind']) => void; confirm: (o: { title: string; message?: ReactNode; confirmText?: string; danger?: boolean }) => Promise<boolean> }
 const UiCtx = createContext<Ctx>(null as any)
 export const useUi = () => useContext(UiCtx)
+
+const TOAST_ICON = { success: 'check', error: 'alert', info: 'bell' } as const
+const TOAST_TITLE = { success: 'Muvaffaqiyatli', error: 'Xatolik', info: 'Eslatma' } as const
+/** Xabar kartasi: barmoq (yoki sichqoncha) bilan chetga/yuqoriga surib yo‘qotish mumkin. */
+function ToastItem({ t, onDone }: { t: Toast; onDone: (id: number) => void }) {
+  const ref = useRef<HTMLDivElement>(null)
+  const st = useRef({ x: 0, y: 0, dx: 0, dy: 0, on: false, t0: 0 })
+  const [out, setOut] = useState(false)
+  const dur = t.kind === 'error' ? 6500 : 4000
+  const timer = useRef<number>()
+  const kill = useCallback((dx = 0, dy = 0) => { clearTimeout(timer.current); const el = ref.current; if (el) { el.style.transition = 'transform .25s ease, opacity .25s'; el.style.transform = `translate3d(${dx}px,${dy}px,0)`; el.style.opacity = '0' } setOut(true); setTimeout(() => onDone(t.id), 240) }, [onDone, t.id])
+  useEffect(() => { timer.current = window.setTimeout(() => kill(0, -30), dur); return () => clearTimeout(timer.current) }, [dur, kill])
+  const down = (e: React.PointerEvent) => { st.current = { x: e.clientX, y: e.clientY, dx: 0, dy: 0, on: true, t0: Date.now() }; clearTimeout(timer.current); ref.current!.style.transition = 'none'; ref.current!.setPointerCapture(e.pointerId); ref.current!.classList.add('held') }
+  const move = (e: React.PointerEvent) => { const c = st.current; if (!c.on) return; c.dx = e.clientX - c.x; c.dy = Math.min(0, e.clientY - c.y); const f = 1 - Math.min(1, Math.hypot(c.dx, c.dy) / 260); ref.current!.style.transform = `translate3d(${c.dx}px,${c.dy}px,0) rotate(${c.dx / 40}deg)`; ref.current!.style.opacity = String(0.35 + 0.65 * f) }
+  const up = () => { const c = st.current; if (!c.on) return; c.on = false; ref.current!.classList.remove('held'); const v = Math.hypot(c.dx, c.dy) / Math.max(1, Date.now() - c.t0)
+    if (Math.abs(c.dx) > 70 || c.dy < -45 || v > .6 && Math.hypot(c.dx, c.dy) > 25) kill(c.dx > 0 ? 420 : c.dx < 0 ? -420 : 0, c.dy < -45 && Math.abs(c.dx) < 40 ? -120 : c.dy)
+    else { const el = ref.current!; el.style.transition = 'transform .35s cubic-bezier(.34,1.56,.5,1), opacity .2s'; el.style.transform = ''; el.style.opacity = ''; timer.current = window.setTimeout(() => kill(0, -30), 2500) } }
+  return (
+    <div ref={ref} className={`toast ${t.kind}${out ? ' out' : ''}`} onPointerDown={down} onPointerMove={move} onPointerUp={up} onPointerCancel={up} style={{ ['--dur' as any]: dur + 'ms' }}>
+      <span className="t-ico"><Icon name={TOAST_ICON[t.kind]} size={18} /></span>
+      <div className="t-body"><b>{TOAST_TITLE[t.kind]}</b><span>{t.msg}</span></div>
+      <button type="button" className="t-x" aria-label="Yopish" onPointerDown={e => e.stopPropagation()} onClick={() => kill(0, -30)}><Icon name="x" size={16} /></button>
+      <i className="t-bar" />
+    </div>
+  )
+}
 export function UiProvider({ children }: { children: ReactNode }) {
   const [toasts, setToasts] = useState<Toast[]>([])
   const [dlg, setDlg] = useState<null | { title: string; message?: ReactNode; confirmText?: string; danger?: boolean; resolve: (v: boolean) => void }>(null)
   const toast = useCallback((msg: string, kind: Toast['kind'] = 'info') => {
-    const id = Date.now() + Math.random(); setToasts(t => [...t, { id, msg, kind }]); setTimeout(() => setToasts(t => t.filter(x => x.id !== id)), kind === 'error' ? 6000 : 3500)
+    const id = Date.now() + Math.random(); setToasts(t => [...t.slice(-3), { id, msg, kind }])
   }, [])
+  const drop = useCallback((id: number) => setToasts(t => t.filter(x => x.id !== id)), [])
   const confirm = useCallback((o: any) => new Promise<boolean>(resolve => setDlg({ ...o, resolve })), [])
   const value = useMemo(() => ({ toast, confirm }), [toast, confirm])
   return (
     <UiCtx.Provider value={value}>
       {children}
-      <div className="toasts" role="status" aria-live="polite">{toasts.map(t => <div key={t.id} className={`toast ${t.kind}`}>{t.msg}</div>)}</div>
+      <div className="toasts" role="status" aria-live="polite">{toasts.map(t => <ToastItem key={t.id} t={t} onDone={drop} />)}</div>
       {dlg && (
         <Modal title={dlg.title} narrow onClose={() => { dlg.resolve(false); setDlg(null) }} footer={<>
           <Btn variant="secondary" onClick={() => { dlg.resolve(false); setDlg(null) }}>Bekor qilish</Btn>
@@ -66,14 +94,14 @@ export function Btn({ variant = 'primary', size, loading, children, className = 
 }
 export function Modal({ title, children, footer, onClose, wide, narrow }: { title: string; children: ReactNode; footer?: ReactNode; onClose: () => void; wide?: boolean; narrow?: boolean }) {
   useEffect(() => { const f = (e: KeyboardEvent) => e.key === 'Escape' && onClose(); document.addEventListener('keydown', f); const o = document.body.style.overflow; document.body.style.overflow = 'hidden'; return () => { document.removeEventListener('keydown', f); document.body.style.overflow = o } }, [onClose])
-  return (
+  return createPortal(
     <div className="overlay" onMouseDown={e => e.target === e.currentTarget && onClose()}>
       <div className={`modal ${wide ? 'wide' : ''} ${narrow ? 'narrow' : ''}`} role="dialog" aria-modal="true" aria-label={title}>
         <div className="modal-head"><h2>{title}</h2><button className="icon-btn" onClick={onClose} aria-label="Yopish"><Icon name="x" /></button></div>
         <div className="modal-body">{children}</div>
         {footer && <div className="modal-foot">{footer}</div>}
       </div>
-    </div>
+    </div>, document.body
   )
 }
 export function Field({ label, error, hint, children, full }: { label?: string; error?: string | null; hint?: string; children: ReactNode; full?: boolean }) {

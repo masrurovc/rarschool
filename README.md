@@ -80,3 +80,8 @@ Sayt "Rar Med Boshqaruv" nomli ilova sifatida o‘rnatiladi (HTTPS orqali, masal
 - **iPhone / iPad:** Safari → Ulashish → "Ekranga qo‘shish".
 - **Mac Safari:** Fayl → "Dockka qo‘shish".
 Service worker `/api/*` so‘rovlarini hech qachon keshlamaydi.
+
+## Qarz va ko‘p oylik to‘lov
+- To‘lov oynasi qarzdor oylarni (eng eskisidan) ko‘rsatadi; summa kiritilganda **qaysi oylar yopilishi**, qaysi oy qisman to‘lanishi va qancha **oldindan** to‘lanishi oldindan ko‘rinadi. Tezkor tugmalar: eng eski oy, 2–6 oy, qarz + 1–3 oy oldindan.
+- To‘lovlar har doim eng eski majburiyatdan boshlab (FIFO) yopiladi; ortig‘i keyingi oylar uchun oldindan hisoblanadi.
+- Tizimdan oldingi yoki noto‘g‘ri hisoblangan qarzni o‘quvchi profilida **"Oldingi qarz / tuzatish"** orqali kiriting (`POST /api/payments/obligations`). Qo‘lda kiritilgan oy avtomatik qayta hisoblashda o‘zgarmaydi (migratsiya `0003`).

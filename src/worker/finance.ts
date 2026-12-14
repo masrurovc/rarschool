@@ -85,10 +85,10 @@ export async function syncObligations(db: D1Database, o: SyncOpts = {}): Promise
   const ms = (await all<any>(db, sql, ...args)) as (Membership & { gstatus: string })[]
   if (!ms.length) return { created: 0, updated: 0, periods: new Set() }
   const ctx = await loadCtx(db, ms)
-  const existing = new Map<string, { id: number; amount: number }>()
+  const existing = new Map<string, { id: number; amount: number; manual: number }>()
   const sids = [...new Set(ms.map(m => m.student_id))]
   for (const part of chunk(sids, 80)) {
-    for (const r of await all<any>(db, `SELECT id, student_id, group_id, period, amount FROM payment_obligations WHERE student_id IN (${inList(part.length)})`, ...part)) {
+    for (const r of await all<any>(db, `SELECT id, student_id, group_id, period, amount, manual FROM payment_obligations WHERE student_id IN (${inList(part.length)})`, ...part)) {
       existing.set(`${r.student_id}:${r.group_id}:${r.period}`, r)
     }
   }
@@ -102,7 +102,7 @@ export async function syncObligations(db: D1Database, o: SyncOpts = {}): Promise
     for (const p of periodsBetween(first, last)) {
       const key = `${m.student_id}:${m.group_id}:${p}`
       const ex = existing.get(key)
-      if (ex && !(o.recompute && o.fromPeriod && p >= o.fromPeriod)) continue
+      if (ex && (ex.manual || !(o.recompute && o.fromPeriod && p >= o.fromPeriod))) continue
       if (!ex && !billable && p === cur) continue // yopilgan/muzlatilgan guruhga yangi oy yozilmaydi
       const price = priceForPeriod(p, ctx.gp.get(m.group_id) ?? [], ctx.ip.get(m.student_id) ?? [], m.group_id)
       const c = computeAmount(p, m, price, ctx.fr.get(m.student_id) ?? [], settings.proration || 'none')
@@ -125,7 +125,7 @@ export async function syncObligations(db: D1Database, o: SyncOpts = {}): Promise
       const lastP = periodOf(m.left_at)
       for (const [key, ex] of existing) {
         const [sid, gid, per] = key.split(':')
-        if (Number(sid) === m.student_id && Number(gid) === m.group_id && per > lastP && per >= o.fromPeriod && ex.amount !== 0) {
+        if (Number(sid) === m.student_id && Number(gid) === m.group_id && per > lastP && per >= o.fromPeriod && ex.amount !== 0 && !ex.manual) {
           stmts.push(db.prepare(`UPDATE payment_obligations SET amount=0, updated_at=strftime('%Y-%m-%dT%H:%M:%fZ','now') WHERE id=?`).bind(ex.id)); updated++
         }
       }

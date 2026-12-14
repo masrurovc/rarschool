@@ -80,6 +80,29 @@ app.post('/', async (c) => {
   return c.json({ id, balance: bal ?? null }, 201)
 })
 
+
+// ── Oldingi / qo‘lda qarz: o‘tgan oy uchun majburiyatni kiritish yoki tuzatish ──
+const oblSchema = z.object({
+  student_id: z.coerce.number().int().positive(), group_id: z.coerce.number().int().positive(),
+  period: z.string().regex(/^\d{4}-(0[1-9]|1[0-2])$/, 'oy YYYY-MM ko‘rinishida bo‘lsin'),
+  amount: zMoney, note: zOptText(300).optional()
+})
+app.post('/obligations', async (c) => {
+  const db = c.env.DB
+  const d = parse(oblSchema, await body(c))
+  if (d.period > currentPeriod()) throw bad('Kelgusi oy uchun qarz kiritib bo‘lmaydi')
+  const st = await first<any>(db, `SELECT id FROM students WHERE id=?`, d.student_id)
+  if (!st) throw notFound('O‘quvchi topilmadi')
+  if (!await first(db, `SELECT 1 x FROM student_group_history WHERE student_id=? AND group_id=?`, d.student_id, d.group_id)) throw bad('O‘quvchi bu guruhga biriktirilmagan')
+  const ex = await first<any>(db, `SELECT id, amount FROM payment_obligations WHERE student_id=? AND group_id=? AND period=?`, d.student_id, d.group_id, d.period)
+  const note = d.note ?? 'Qo‘lda kiritilgan'
+  if (ex) await run(db, `UPDATE payment_obligations SET amount=?, note=?, manual=1, updated_at=? WHERE id=?`, d.amount, note, nowIso(), ex.id)
+  else await run(db, `INSERT INTO payment_obligations (student_id, group_id, period, base_price, amount, note, manual) VALUES (?,?,?,?,?,?,1)`, d.student_id, d.group_id, d.period, d.amount, d.amount, note)
+  await audit(db, c, { action: 'obligation.manual', entity: 'student', entityId: d.student_id, details: { group_id: d.group_id, period: d.period, amount: d.amount, before: ex?.amount ?? null, note } })
+  const bal = (await loadBalances(db, { studentId: d.student_id })).get(`${d.student_id}:${d.group_id}`)
+  return c.json({ ok: true, balance: bal ?? null }, ex ? 200 : 201)
+})
+
 app.get('/:id', async (c) => {
   const id = intParam(c, 'id'), db = c.env.DB
   const p = await first<any>(db, `${baseSelect} WHERE p.id=?`, id)

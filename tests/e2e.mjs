@@ -493,6 +493,30 @@ export async function run(base, sql) {
     assert.equal((await admin.get('/api/teachers?q=anvar')).data.total, 1)
     assert.equal((await admin.get("/api/students?q=%25")).data.total, 0) // LIKE wildcard in‘ektsiyasi ishlamaydi
   })
+  await step('Oldingi qarz va ko‘p oylik to‘lov: eng eski oydan yopiladi, ortig‘i oldindan', async () => {
+    const wd2 = ((new Date(today + 'T00:00:00Z').getUTCDay() + 6) % 7) + 1
+    const g = await admin.post('/api/groups', { name: 'Qarz sinovi', teacher_ids: [S.t1], monthly_price: 300000, days: [wd2], start_time: '17:00', end_time: '18:00', start_date: today, capacity: 5 }); ok(g, 201)
+    const st = await admin.post('/api/students', { first_name: 'Qarzdor', last_name: 'Eski', phone: '90 555 11 22', group_id: g.data.id }); ok(st, 201)
+    const cur = today.slice(0, 7), prevP = (n) => { const t = Number(cur.slice(0, 4)) * 12 + Number(cur.slice(5, 7)) - 1 - n; return `${Math.floor(t / 12)}-${String((t % 12) + 1).padStart(2, '0')}` }
+    const bad1 = await admin.post('/api/payments/obligations', { student_id: st.data.id, group_id: g.data.id, period: '2999-01', amount: 1 }); assert.equal(bad1.status, 400)
+    const o1 = await admin.post('/api/payments/obligations', { student_id: st.data.id, group_id: g.data.id, period: prevP(2), amount: 250000, note: 'Tizimgacha qolgan qarz' }); ok(o1, 201)
+    const o2 = await admin.post('/api/payments/obligations', { student_id: st.data.id, group_id: g.data.id, period: prevP(1), amount: 300000 }); ok(o2, 201)
+    assert.equal(o2.data.balance.debt, 250000 + 300000 + 300000)
+    const o3 = await admin.post('/api/payments/obligations', { student_id: st.data.id, group_id: g.data.id, period: prevP(1), amount: 350000 }); ok(o3, 200) // tuzatish
+    assert.equal(o3.data.balance.debt, 250000 + 350000 + 300000)
+    // avtomatik qayta hisoblash qo‘lda kiritilganni o‘zgartirmaydi
+    await admin.post('/api/payments/_/sync', {}); const pr = await admin.get(`/api/students/${st.data.id}`); ok(pr)
+    assert.equal(pr.data.obligations.find(o => o.period === prevP(1)).amount, 350000); assert.equal(pr.data.obligations.find(o => o.period === prevP(1)).manual, 1)
+    // 600 000: eng eski ikki oy yopilmaydi — 250 000 (to‘liq) + 350 000 (to‘liq)
+    const p1 = await admin.post('/api/payments', { student_id: st.data.id, group_id: g.data.id, amount: 600000, method: 'cash', idempotency_key: 'multi-month-0001' }); ok(p1, 201)
+    assert.equal(p1.data.balance.debt, 300000); assert.equal(p1.data.balance.oldest_unpaid_period, cur)
+    const pr2 = await admin.get(`/api/students/${st.data.id}`)
+    assert.deepEqual(pr2.data.obligations.filter(o => o.debt === 0).map(o => o.period).sort(), [prevP(2), prevP(1)].sort())
+    // joriy oy + 2 oy oldindan
+    const p2 = await admin.post('/api/payments', { student_id: st.data.id, group_id: g.data.id, amount: 900000, method: 'bank', idempotency_key: 'multi-month-0002' }); ok(p2, 201)
+    assert.equal(p2.data.balance.debt, 0); assert.equal(p2.data.balance.credit, 600000); assert.equal(p2.data.balance.status, 'paid')
+  })
+
   await step('SQL in‘ektsiya urinishlari xavfsiz', async () => {
     const r = await admin.get("/api/students?q=' OR 1=1 --"); ok(r); assert.equal(r.data.total, 0)
     const r2 = await admin.get("/api/groups?subject_id=1 OR 1=1"); assert.ok([200, 400].includes(r2.status))
