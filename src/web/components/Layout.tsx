@@ -1,8 +1,9 @@
-import { useEffect, useRef, useState } from 'react'
+import { Suspense, useEffect, useRef, useState } from 'react'
+import { ErrorBoundary } from '../ErrorBoundary'
 import { NavLink, Outlet, Link, useLocation, useNavigate } from 'react-router-dom'
 import { useAuth } from '../auth'
 import { Icon } from '../icons'
-import { useUi } from '../ui'
+import { Spinner, useUi } from '../ui'
 import { fmtDate, todayTk } from '../format'
 import { WEEKDAYS_LONG } from '../../shared/labels'
 import { InstallButton } from '../pwa'
@@ -121,7 +122,7 @@ function Shell({ nav, role }: { nav: NavItem[]; role: 'ADMIN' | 'TEACHER' }) {
             {role === 'TEACHER' && <button className="icon-btn" onClick={doLogout} aria-label="Chiqish"><Icon name="logout" /></button>}
           </div>
         </header>
-        <main className="content" id="main"><div key={loc.pathname} className={`page ${dir.current}`}><Outlet /></div></main>
+        <main className="content" id="main"><div key={loc.pathname} className={`page ${dir.current}`}><ErrorBoundary compact key={loc.pathname}><Suspense fallback={<Spinner />}><Outlet /></Suspense></ErrorBoundary></div></main>
       </div>
 
       <BottomNav items={[

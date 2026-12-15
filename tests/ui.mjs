@@ -42,7 +42,7 @@ const browser = await chromium.launch()
 let fail = 0
 const check = async (name, fn) => { try { await fn(); console.log('✔', name) } catch (e) { fail++; console.log('✘', name, '\n   ', String(e.message).split('\n')[0]) } }
 const errs = []
-const track = (page, tag) => { page.on('pageerror', e => errs.push(`${tag}: ${e.message}`)); page.on('response', r => { if (r.status() === 400 && !r.url().endsWith('/api/teachers')) errs.push(`${tag}: 400 ${r.url()}`) }); page.on('console', m => { if (m.type() === 'error' && !/40[0139]/.test(m.text())) errs.push(`${tag}: ${m.text()}`) }) }
+const track = (page, tag) => { page.on('pageerror', e => errs.push(`${tag}: ${e.message}`)); page.on('response', r => { if (r.status() === 400 && !r.url().endsWith('/api/teachers')) errs.push(`${tag}: 400 ${r.url()}`) }); page.on('console', m => { if (m.type() === 'error' && !/40[0139]|ERR_INTERNET_DISCONNECTED/.test(m.text())) errs.push(`${tag}: ${m.text()}`) }) }
 const noHScroll = async (page) => assert.ok(await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth + 1), 'gorizontal scroll bor')
 
 // ADMIN — desktop
@@ -90,6 +90,12 @@ const noHScroll = async (page) => assert.ok(await page.evaluate(() => document.d
   })
   await check('Admin mobil: Ko‘proq varaqi ochiladi va sahifaga o‘tadi', async () => { await page.goto(base + '/admin'); await page.waitForSelector('.bottom-nav'); await page.click('.bottom-nav button'); await page.waitForSelector('.sheet .tile'); await page.waitForTimeout(500); await page.screenshot({ path: shots + '/m-admin-sheet.png' }); await page.click('.sheet .tile:has-text("Kassa")'); await page.waitForURL('**/admin/cash'); await page.waitForTimeout(300); assert.equal(await page.locator('.sheet').count(), 0) })
   await check('Admin mobil: brend nomiga bosilsa bosh sahifaga o‘tadi', async () => { await page.goto(base + '/admin/groups'); await page.click('.mobile-top .brand'); await page.waitForURL(u => new URL(u).pathname === '/admin') })
+  await check('Aloqa uzilsa banner chiqadi, tiklansa yo‘qoladi; sahifa qotmaydi', async () => {
+    await page.goto(base + '/admin'); await page.waitForSelector('text=Bugungi tushum >> visible=true')
+    await ctx.setOffline(true); await page.waitForSelector('.net-banner'); await page.click('.bottom-nav a >> nth=1'); await page.waitForTimeout(600)
+    assert.ok(await page.locator('.bottom-nav').isVisible())
+    await ctx.setOffline(false); await page.waitForFunction(() => !document.querySelector('.net-banner')); await page.waitForSelector('text=Guruhlar >> visible=true')
+  })
   await check('PWA: manifest va service worker', async () => { const m = await (await fetch(base + '/manifest.webmanifest')).json(); assert.equal(m.name, 'Rar Med Boshqaruv'); assert.equal(m.display, 'standalone'); for (const i of m.icons) assert.equal((await fetch(base + i.src)).status, 200); const sw = await fetch(base + '/sw.js'); assert.equal(sw.status, 200); assert.match(await sw.text(), /fetch/) })
   await ctx.close()
 }

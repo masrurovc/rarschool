@@ -12,7 +12,7 @@ app.use('*', requireAuth)
 
 app.get('/', async (c) => {
   const u = c.get('user'), db = c.env.DB
-  if (u.role === 'ADMIN') await checkMissedAttendance(db).catch(() => {})
+  if (u.role === 'ADMIN') c.executionCtx.waitUntil(checkMissedAttendance(db).catch(() => {}))
   const { page, limit, offset } = pageParams(c, 20)
   const unread = c.req.query('unread') === '1'
   const sort = c.req.query('sort') === 'asc' ? 'ASC' : 'DESC'

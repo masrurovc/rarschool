@@ -53,7 +53,11 @@ app.get('/today', async (c) => {
 })
 
 /** Dars vaqti o‘tib ketgan, lekin davomat topshirilmagan guruhlar uchun admin bildirishnomasi. */
-export async function checkMissedAttendance(db: D1Database) {
+let lastMissedCheck = 0
+/** Tez-tez chaqirilsa ham og‘ir emas: bir isolate ichida 2 daqiqada bir marta ishlaydi. */
+export async function checkMissedAttendance(db: D1Database, force = false) {
+  if (!force && Date.now() - lastMissedCheck < 120_000) return
+  lastMissedCheck = Date.now()
   const nowTk = new Date(Date.now() + 5 * 3600_000).toISOString()
   const date = nowTk.slice(0, 10), time = nowTk.slice(11, 16)
   const lessons = await todayLessons(db)

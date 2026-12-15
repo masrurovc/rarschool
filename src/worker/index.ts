@@ -59,7 +59,7 @@ appRef.fetch = (req, env, ctx) => app.fetch(req, env, ctx)
 export default {
   fetch: app.fetch,
   async scheduled(event: ScheduledController, env: Env, ctx: ExecutionContext) {
-    if (event.cron === '0 16 * * *') ctx.waitUntil(checkMissedAttendance(env.DB))
+    if (event.cron === '0 16 * * *') ctx.waitUntil(checkMissedAttendance(env.DB, true))
     else ctx.waitUntil((async () => { await syncObligations(env.DB) })())
   }
 } satisfies ExportedHandler<Env>

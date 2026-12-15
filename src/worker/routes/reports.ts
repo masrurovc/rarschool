@@ -4,7 +4,6 @@ import { requireAuth, requireRole } from '../auth'
 import { buildReport, REPORTS, ReportParams } from '../reports'
 import { toCsv } from '../export/csv'
 import { toXlsx } from '../export/xlsx'
-import { toPdf } from '../export/pdf'
 import { bad, todayTk } from '../util'
 import { audit } from '../audit'
 
@@ -47,7 +46,7 @@ app.get('/:key', async (c) => {
   let bytes: Uint8Array, type: string, ext: string
   if (format === 'csv') { bytes = toCsv(res); type = 'text/csv; charset=utf-8'; ext = 'csv' }
   else if (format === 'xlsx') { bytes = toXlsx(res, stamp); type = 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet'; ext = 'xlsx' }
-  else if (format === 'pdf') { bytes = await toPdf(res, stamp, await assets(c)); type = 'application/pdf'; ext = 'pdf' }
+  else if (format === 'pdf') { bytes = await (await import('../export/pdf')).toPdf(res, stamp, await assets(c)); type = 'application/pdf'; ext = 'pdf' }
   else throw bad('Format noto‘g‘ri (pdf, xlsx, csv)')
   await audit(c.env.DB, c, { action: 'report.export', entity: 'report', entityId: key, details: { format, from: res.from, to: res.to, rows: res.rows.length } })
   return new Response(bytes, { headers: { 'Content-Type': type, 'Content-Disposition': `attachment; filename="${fname}.${ext}"`, 'Cache-Control': 'no-store' } })

@@ -1,25 +1,32 @@
 import { createPortal } from 'react-dom'
 import { createContext, ReactNode, useCallback, useContext, useEffect, useMemo, useRef, useState } from 'react'
 import { Icon } from './icons'
-import { ApiError, api } from './api'
+import { ApiError, api, peek } from './api'
 import { PAY_STATUS, GROUP_STATUS, STUDENT_STATUS } from '../shared/labels'
 import { som } from './format'
 
 // ── Hooklar ──
 export function useApi<T = any>(url: string | null, deps: unknown[] = []) {
-  const [data, setData] = useState<T | null>(null)
+  const [data, setData] = useState<T | null>(() => (url ? peek<T>(url) ?? null : null))
   const [error, setError] = useState<string | null>(null)
-  const [loading, setLoading] = useState(!!url)
-  const seq = useRef(0)
+  const [loading, setLoading] = useState(() => !!url && peek(url) === undefined)
+  const seq = useRef(0), errRef = useRef<string | null>(null)
   const load = useCallback(async (silent = false) => {
     if (!url) return
     const my = ++seq.current
-    if (!silent) setLoading(true)
-    try { const d = await api.get<T>(url); if (my === seq.current) { setData(d); setError(null) } }
-    catch (e: any) { if (my === seq.current) setError(e.message || 'Xatolik') }
+    const cached = peek<T>(url)
+    if (!silent) { if (cached !== undefined) { setData(cached); setLoading(false) } else setLoading(true) }
+    try { const d = await api.get<T>(url); if (my === seq.current) { setData(d); setError(null); errRef.current = null } }
+    catch (e: any) { if (my === seq.current) { errRef.current = e.message || 'Xatolik'; setError(errRef.current) } }
     finally { if (my === seq.current) setLoading(false) }
   }, [url])
   useEffect(() => { load() }, [load, ...deps]) // eslint-disable-line
+  // Aloqa tiklanganda yoki ilovaga qaytilganda xatolik bo‘lsa — avtomatik qayta yuklash
+  useEffect(() => {
+    const f = () => { if (errRef.current && !document.hidden) load() }
+    window.addEventListener('online', f); document.addEventListener('visibilitychange', f)
+    return () => { window.removeEventListener('online', f); document.removeEventListener('visibilitychange', f) }
+  }, [load])
   return { data, error, loading, reload: () => load(true), setData }
 }
 export function useDebounced<T>(v: T, ms = 350) {
@@ -70,12 +77,15 @@ export function UiProvider({ children }: { children: ReactNode }) {
   const toast = useCallback((msg: string, kind: Toast['kind'] = 'info') => {
     const id = Date.now() + Math.random(); setToasts(t => [...t.slice(-3), { id, msg, kind }])
   }, [])
+  const [online, setOnline] = useState(() => navigator.onLine !== false)
+  useEffect(() => { const a = () => setOnline(true), b = () => setOnline(false); window.addEventListener('online', a); window.addEventListener('offline', b); return () => { window.removeEventListener('online', a); window.removeEventListener('offline', b) } }, [])
   const drop = useCallback((id: number) => setToasts(t => t.filter(x => x.id !== id)), [])
   const confirm = useCallback((o: any) => new Promise<boolean>(resolve => setDlg({ ...o, resolve })), [])
   const value = useMemo(() => ({ toast, confirm }), [toast, confirm])
   return (
     <UiCtx.Provider value={value}>
       {children}
+      {!online && <div className="net-banner" role="status"><Icon name="alert" size={16} />Internet yo‘q — ulanish tiklanganda avtomatik yangilanadi</div>}
       <div className="toasts" role="status" aria-live="polite">{toasts.map(t => <ToastItem key={t.id} t={t} onDone={drop} />)}</div>
       {dlg && (
         <Modal title={dlg.title} narrow onClose={() => { dlg.resolve(false); setDlg(null) }} footer={<>
